@@ -202,7 +202,7 @@
 						<span class="text-[10px] text-muted">sesión</span>
 					</header>
 					<div class="space-y-1.5">
-						{#each busTracker.pingsByHour as count, index}
+						{#each busTracker.pingsByHour as count, index (index)}
 							<div class="grid grid-cols-[24px_1fr_20px] items-center gap-2 text-[10px]">
 								<span class="text-muted tabular-nums">{hourLabels[index]}</span>
 								<HatchBar value={count} max={maxPing} tone="ok" />

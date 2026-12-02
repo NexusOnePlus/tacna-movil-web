@@ -3,6 +3,20 @@
 @plugin '@tailwindcss/typography';
 
 @theme {
+	--color-page: #f5f4f0;
+	--color-panel: #ffffff;
+	--color-raised: #efeee9;
+	--color-hairline: #00000014;
+	--color-ink: #141417;
+	--color-muted: #6b6b74;
+	--color-live: #1b63d6;
+	--color-warn: #a85a12;
+	--color-ok: #157f4f;
+	--color-hover: #0000000a;
+	--font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+}
+
+:root[data-theme='dark'] {
 	--color-page: #0e0e10;
 	--color-panel: #151517;
 	--color-raised: #1c1c1f;
@@ -12,11 +26,12 @@
 	--color-live: #4f8cff;
 	--color-warn: #ff9f43;
 	--color-ok: #3ddc97;
-	--font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+	--color-hover: #ffffff0a;
+	color-scheme: dark;
 }
 
 @layer base {
 	html {
-		color-scheme: dark;
+		color-scheme: light;
 	}
 }

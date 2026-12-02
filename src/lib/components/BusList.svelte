@@ -37,8 +37,8 @@
 					type="button"
 					onclick={() => onSelect?.(bus.bus_id)}
 					class="flex w-full items-center gap-3 px-3 py-2.5 text-left transition {selected
-						? 'bg-white/[0.05]'
-						: 'hover:bg-white/[0.03]'}"
+						? 'bg-hover'
+						: 'hover:bg-hover'}"
 				>
 					<span
 						class="grid h-8 w-8 shrink-0 place-items-center rounded-md {selected

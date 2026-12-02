@@ -227,7 +227,7 @@
 				<button
 					type="submit"
 					disabled={saving}
-					class="w-full rounded-md border border-hairline bg-raised px-3 py-1.5 text-[11px] font-medium text-ink transition hover:bg-white/[0.06] disabled:opacity-60"
+					class="w-full rounded-md border border-hairline bg-raised px-3 py-1.5 text-[11px] font-medium text-ink transition hover:bg-hover disabled:opacity-60"
 				>
 					{saving ? 'Guardando…' : 'Crear ruta'}
 				</button>
@@ -304,7 +304,7 @@
 							<button
 								type="button"
 								onclick={() => toggleActive(route)}
-								class="rounded px-2 py-1 text-[10px] text-muted transition hover:bg-white/[0.04] hover:text-ink"
+								class="rounded px-2 py-1 text-[10px] text-muted transition hover:bg-hover hover:text-ink"
 							>
 								{route.is_active ? 'Desactivar' : 'Activar'}
 							</button>

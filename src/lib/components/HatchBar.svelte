@@ -23,7 +23,7 @@
 </script>
 
 <div
-	class="h-2 w-full overflow-hidden rounded-[3px] border border-hairline bg-white/[0.03] {className}"
+	class="h-2 w-full overflow-hidden rounded-[3px] border border-hairline bg-hover {className}"
 >
 	<div
 		class="h-full rounded-[2px] border"

@@ -5,7 +5,8 @@
 	import RouteSelector from '#lib/components/RouteSelector.svelte';
 	import { friendlyError } from '#lib/format';
 	import { loadRouteLines, type RouteLines } from '#lib/route-lines';
-	import { MAP_STYLE, supabase } from '#lib/supabase';
+	import { MAP_STYLE, MAP_STYLE_DARK, supabase } from '#lib/supabase';
+	import { theme } from '#lib/stores/theme.svelte';
 	import { busTracker } from '#lib/stores/bus-tracker.svelte';
 	import { session } from '#lib/stores/session.svelte';
 	import type { BusPosition, BusRoute } from '#lib/types';
@@ -25,6 +26,7 @@
 	);
 
 	const filteredRoute = $derived(routes.find((route) => route.id === routeFilter) ?? null);
+	const mapStyle = $derived(theme.current === 'dark' ? MAP_STYLE_DARK : MAP_STYLE);
 
 	function matchesRoute(bus: BusPosition, routeId: string | null): boolean {
 		if (bus.route_number) {
@@ -135,7 +137,7 @@
 					onclick={toggleSimulator}
 					class="rounded-md border px-2.5 py-1.5 text-[11px] font-medium transition {simulating
 						? 'border-warn/30 bg-warn/10 text-warn hover:bg-warn/20'
-						: 'border-hairline text-muted hover:bg-white/[0.04] hover:text-ink'}"
+						: 'border-hairline text-muted hover:bg-hover hover:text-ink'}"
 				>
 					{simulating ? 'Detener simulación' : 'Simular bus'}
 				</button>
@@ -194,7 +196,7 @@
 	</section>
 
 	<section class="relative flex min-h-[320px] flex-1 flex-col">
-		<Map buses={visibleBuses} {selectedBusId} mapStyle={MAP_STYLE} {routeLines} />
+		<Map buses={visibleBuses} {selectedBusId} {mapStyle} {routeLines} />
 
 		<div
 			class="pointer-events-none absolute bottom-3 left-3 rounded-sm border border-hairline bg-page/90 px-2.5 py-1.5 text-[10px] text-muted"

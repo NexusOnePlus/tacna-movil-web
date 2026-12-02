@@ -4,7 +4,8 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { formatAgo } from '#lib/format';
-	import { isSupabaseConfigured, MAP_STYLE } from '#lib/supabase';
+	import { isSupabaseConfigured, MAP_STYLE, MAP_STYLE_DARK } from '#lib/supabase';
+	import { theme } from '#lib/stores/theme.svelte';
 	import { busTracker } from '#lib/stores/bus-tracker.svelte';
 	import { session } from '#lib/stores/session.svelte';
 	import { USER_ROLE_LABEL } from '#lib/types';
@@ -46,10 +47,41 @@
 		<p class="mt-0.5 text-[11px] text-muted">Diagnóstico de conexión y estado del operador.</p>
 	</header>
 
+	<section
+		class="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-md border border-hairline bg-panel p-4"
+	>
+		<div>
+			<h2 class="text-[11px] font-medium text-ink">Tema</h2>
+			<p class="mt-0.5 text-[10px] text-muted">Claro u oscuro; se guarda en este navegador.</p>
+		</div>
+		<div class="flex gap-1.5">
+			<button
+				type="button"
+				onclick={() => theme.set('light')}
+				aria-pressed={theme.current === 'light'}
+				class="rounded-md border px-3 py-1.5 text-[10px] transition {theme.current === 'light'
+					? 'border-live/40 bg-live/10 text-live'
+					: 'border-hairline text-muted hover:bg-hover hover:text-ink'}"
+			>
+				Claro
+			</button>
+			<button
+				type="button"
+				onclick={() => theme.set('dark')}
+				aria-pressed={theme.current === 'dark'}
+				class="rounded-md border px-3 py-1.5 text-[10px] transition {theme.current === 'dark'
+					? 'border-live/40 bg-live/10 text-live'
+					: 'border-hairline text-muted hover:bg-hover hover:text-ink'}"
+			>
+				Oscuro
+			</button>
+		</div>
+	</section>
+
 	<section class="mb-4 overflow-hidden rounded-md border border-hairline">
 		<div
 			class="p-5"
-			style="background: linear-gradient(120deg, #ffd8c2 0%, #ddccff 52%, #c8f5e4 100%); color: #151517;"
+			style="background: linear-gradient(120deg, #ffd8c2 0%, #ddccff 52%, #c8f5e4 100%); color: #141417;"
 		>
 			<div class="flex items-center gap-3">
 				<div
@@ -175,7 +207,12 @@
 			<dl class="mt-3 space-y-2 text-[11px]">
 				<div class="flex items-center justify-between gap-3">
 					<dt class="text-muted">Estilo</dt>
-					<dd class="truncate text-ink" title={MAP_STYLE}>{MAP_STYLE}</dd>
+					<dd
+						class="truncate text-ink"
+						title={theme.current === 'dark' ? MAP_STYLE_DARK : MAP_STYLE}
+					>
+						{theme.current === 'dark' ? MAP_STYLE_DARK : MAP_STYLE}
+					</dd>
 				</div>
 				<div class="flex items-center justify-between gap-3">
 					<dt class="text-muted">Motor</dt>

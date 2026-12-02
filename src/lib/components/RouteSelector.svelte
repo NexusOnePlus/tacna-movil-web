@@ -18,7 +18,7 @@
 		<select
 			value={value ?? ''}
 			onchange={(event) => onChange?.((event.currentTarget as HTMLSelectElement).value || null)}
-			class="appearance-none rounded-md border border-hairline bg-raised py-1.5 pr-7 pl-2.5 text-[11px] font-medium text-ink focus:border-white/20 focus:ring-0"
+			class="appearance-none rounded-md border border-hairline bg-raised py-1.5 pr-7 pl-2.5 text-[11px] font-medium text-ink focus:border-ink/20 focus:ring-0"
 		>
 			<option value="">Todas las rutas</option>
 			{#each routes as route (route.id)}

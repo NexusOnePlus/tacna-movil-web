@@ -357,7 +357,7 @@
 					<select
 						id="route"
 						bind:value={form.route_id}
-						class="w-full appearance-none rounded-md border border-hairline bg-raised py-1.5 pr-7 pl-2.5 text-[11px] text-ink focus:border-white/20 focus:ring-0"
+						class="w-full appearance-none rounded-md border border-hairline bg-raised py-1.5 pr-7 pl-2.5 text-[11px] text-ink focus:border-ink/20 focus:ring-0"
 					>
 						<option value="">Sin asignar</option>
 						{#each routes as route (route.id)}
@@ -388,7 +388,7 @@
 					<select
 						id="status"
 						bind:value={form.status}
-						class="w-full appearance-none rounded-md border border-hairline bg-raised py-1.5 pr-7 pl-2.5 text-[11px] text-ink focus:border-white/20 focus:ring-0"
+						class="w-full appearance-none rounded-md border border-hairline bg-raised py-1.5 pr-7 pl-2.5 text-[11px] text-ink focus:border-ink/20 focus:ring-0"
 					>
 						{#each STATUSES as status (status)}
 							<option value={status}>{BUS_STATUS_LABEL[status]}</option>
@@ -406,7 +406,7 @@
 					<select
 						id="bus-type"
 						bind:value={form.bus_type}
-						class="w-full appearance-none rounded-md border border-hairline bg-raised py-1.5 pr-7 pl-2.5 text-[11px] text-ink focus:border-white/20 focus:ring-0"
+						class="w-full appearance-none rounded-md border border-hairline bg-raised py-1.5 pr-7 pl-2.5 text-[11px] text-ink focus:border-ink/20 focus:ring-0"
 					>
 						<option value="">Sin definir</option>
 						{#each BUS_TYPE_VALUES as type (type)}
@@ -425,7 +425,7 @@
 					<select
 						id="bus-direction"
 						bind:value={form.direction}
-						class="w-full appearance-none rounded-md border border-hairline bg-raised py-1.5 pr-7 pl-2.5 text-[11px] text-ink focus:border-white/20 focus:ring-0"
+						class="w-full appearance-none rounded-md border border-hairline bg-raised py-1.5 pr-7 pl-2.5 text-[11px] text-ink focus:border-ink/20 focus:ring-0"
 					>
 						<option value="ida">{DIRECTION_LABEL.ida}</option>
 						<option value="vuelta">{DIRECTION_LABEL.vuelta}</option>
@@ -442,7 +442,7 @@
 					<select
 						id="driver"
 						bind:value={form.driver_id}
-						class="w-full appearance-none rounded-md border border-hairline bg-raised py-1.5 pr-7 pl-2.5 text-[11px] text-ink focus:border-white/20 focus:ring-0"
+						class="w-full appearance-none rounded-md border border-hairline bg-raised py-1.5 pr-7 pl-2.5 text-[11px] text-ink focus:border-ink/20 focus:ring-0"
 					>
 						<option value="">Sin asignar</option>
 						{#each drivers as driver (driver.id)}
@@ -459,7 +459,7 @@
 				<button
 					type="submit"
 					disabled={saving}
-					class="w-full rounded-md border border-hairline bg-raised px-3 py-1.5 text-[11px] font-medium text-ink transition hover:bg-white/[0.06] disabled:opacity-60"
+					class="w-full rounded-md border border-hairline bg-raised px-3 py-1.5 text-[11px] font-medium text-ink transition hover:bg-hover disabled:opacity-60"
 				>
 					{saving ? 'Guardando…' : 'Registrar bus'}
 				</button>
@@ -492,7 +492,7 @@
 				</thead>
 				<tbody class="divide-y divide-hairline">
 					{#each buses as bus (bus.id)}
-						<tr class="transition hover:bg-white/[0.02]">
+						<tr class="transition hover:bg-hover">
 							<td class="px-3 py-2 font-medium text-ink">{bus.plate}</td>
 							<td class="px-3 py-2">
 								{#if session.canManage}
@@ -501,7 +501,7 @@
 											value={bus.route_id ?? ''}
 											onchange={(event) =>
 												updateRoute(bus, (event.currentTarget as HTMLSelectElement).value)}
-											class="w-48 appearance-none rounded border border-hairline bg-raised py-1 pr-6 pl-1.5 text-[10px] text-ink focus:border-white/20 focus:ring-0"
+											class="w-48 appearance-none rounded border border-hairline bg-raised py-1 pr-6 pl-1.5 text-[10px] text-ink focus:border-ink/20 focus:ring-0"
 										>
 											<option value="">Sin asignar</option>
 											{#each routes as route (route.id)}
@@ -527,7 +527,7 @@
 												value={bus.bus_type ?? ''}
 												onchange={(event) =>
 													updateBusType(bus, (event.currentTarget as HTMLSelectElement).value)}
-												class="appearance-none rounded border border-hairline bg-raised py-1 pr-5 pl-1.5 text-[10px] text-ink focus:border-white/20 focus:ring-0"
+												class="appearance-none rounded border border-hairline bg-raised py-1 pr-5 pl-1.5 text-[10px] text-ink focus:border-ink/20 focus:ring-0"
 											>
 												<option value="">Tipo -</option>
 												{#each BUS_TYPE_VALUES as type (type)}
@@ -546,7 +546,7 @@
 														bus,
 														(event.currentTarget as HTMLSelectElement).value as RouteDirection
 													)}
-												class="appearance-none rounded border border-hairline bg-raised py-1 pr-5 pl-1.5 text-[10px] text-ink focus:border-white/20 focus:ring-0"
+												class="appearance-none rounded border border-hairline bg-raised py-1 pr-5 pl-1.5 text-[10px] text-ink focus:border-ink/20 focus:ring-0"
 											>
 												<option value="ida">Ida</option>
 												<option value="vuelta">Vuelta</option>
@@ -574,7 +574,7 @@
 													bus,
 													(event.currentTarget as HTMLSelectElement).value as BusStatus
 												)}
-											class="appearance-none rounded border py-1 pr-6 pl-1.5 text-[10px] focus:border-white/20 focus:ring-0 {bus.status ===
+											class="appearance-none rounded border py-1 pr-6 pl-1.5 text-[10px] focus:border-ink/20 focus:ring-0 {bus.status ===
 											'active'
 												? 'border-ok/30 bg-ok/10 text-ok'
 												: bus.status === 'maintenance'
@@ -610,7 +610,7 @@
 												const select = event.currentTarget as HTMLSelectElement;
 												void assignDriver(bus, select.value, select);
 											}}
-											class="w-44 appearance-none rounded border border-hairline bg-raised py-1 pr-6 pl-1.5 text-[10px] text-ink focus:border-white/20 focus:ring-0"
+											class="w-44 appearance-none rounded border border-hairline bg-raised py-1 pr-6 pl-1.5 text-[10px] text-ink focus:border-ink/20 focus:ring-0"
 										>
 											<option value="">Sin asignar</option>
 											{#each drivers as driver (driver.id)}

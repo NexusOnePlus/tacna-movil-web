@@ -28,4 +28,8 @@ export const supabase = createClient(
 
 export const MAP_STYLE =
 	(import.meta.env.VITE_MAP_STYLE as string | undefined) ??
-	'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json';
+	'https://basemaps.cartocdn.com/gl/positron-gl-style/style.json';
+
+export const MAP_STYLE_DARK =
+	(import.meta.env.VITE_MAP_STYLE_DARK as string | undefined) ??
+	'https://tiles.openfreemap.org/styles/dark';

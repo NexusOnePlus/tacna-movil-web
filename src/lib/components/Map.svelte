@@ -41,6 +41,7 @@
 	let mapError = $state<string | null>(null);
 	let followedId: string | null = null;
 	let followedPosition: BusPosition | null = null;
+	let appliedStyle: string | null = null;
 
 	type MarkerView = {
 		marker: Marker;
@@ -55,7 +56,7 @@
 		return [
 			'flex items-center justify-center w-8 h-8 rounded-md text-sm',
 			'ring-2 transition-transform duration-200 will-change-transform',
-			selected ? 'bg-ok text-page ring-white scale-125' : 'bg-panel/95 text-live ring-live/60'
+			selected ? 'bg-ok text-page ring-ink/30 scale-125' : 'bg-panel/95 text-live ring-live/60'
 		].join(' ');
 	}
 
@@ -83,6 +84,10 @@
 			mapReady = true;
 			mapError = null;
 		});
+		instance.on('style.load', () => {
+			if (routeLines) drawRouteLines(instance, routeLines);
+		});
+		appliedStyle = mapStyle;
 		instance.on('error', (event) => {
 			mapError ??= event.error?.message || 'No se pudo cargar un recurso del mapa.';
 		});
@@ -108,13 +113,7 @@
 		};
 	});
 
-	// Dibuja las líneas de ruta cuando llega la geometría.
-	$effect(() => {
-		const instance = map;
-		const ready = mapReady;
-		const data = routeLines;
-		if (!instance || !ready || !data) return;
-
+	function drawRouteLines(instance: MapLibreMap, data: RouteLines) {
 		const sourceId = 'route-lines';
 		const source = instance.getSource(sourceId) as GeoJSONSource | undefined;
 		if (source) {
@@ -128,7 +127,7 @@
 			type: 'line',
 			source: sourceId,
 			layout: { 'line-cap': 'round', 'line-join': 'round' },
-			paint: { 'line-color': '#0e0e10', 'line-width': 7, 'line-opacity': 0.9 }
+			paint: { 'line-color': '#141417', 'line-width': 7, 'line-opacity': 0.9 }
 		});
 		instance.addLayer({
 			id: 'route-lines',
@@ -141,6 +140,30 @@
 				'line-opacity': 0.95
 			}
 		});
+	}
+
+	// Dibuja las líneas de ruta cuando llega la geometría.
+	$effect(() => {
+		const instance = map;
+		const ready = mapReady;
+		const data = routeLines;
+		if (!instance || !ready || !data) return;
+		drawRouteLines(instance, data);
+	});
+
+	// Cambia el estilo base sin recrear el mapa (tema claro/oscuro).
+	$effect(() => {
+		const instance = map;
+		const ready = mapReady;
+		const next = mapStyle;
+		if (!instance || !ready) return;
+		if (appliedStyle === null) {
+			appliedStyle = next;
+			return;
+		}
+		if (appliedStyle === next) return;
+		appliedStyle = next;
+		instance.setStyle(next);
 	});
 
 	// Sincroniza marcadores con la lista de buses en vivo.
@@ -252,36 +275,40 @@
 	}
 
 	:global(.maplibregl-ctrl-group) {
-		background: #151517;
-		border: 1px solid #ffffff14;
+		background: #ffffff;
+		border: 1px solid #00000014;
 	}
 
 	:global(.maplibregl-ctrl-group button + button) {
-		border-top-color: #ffffff14;
+		border-top-color: var(--color-hairline);
 	}
 
 	:global(.maplibregl-ctrl-group button .maplibregl-ctrl-icon) {
-		filter: invert(0.85);
+		filter: none;
 	}
 
 	:global(.maplibregl-ctrl-scale) {
-		background: #151517cc !important;
-		border-color: #ffffff14 !important;
-		color: #8c8c96 !important;
+		background: color-mix(in srgb, var(--color-panel) 90%, transparent) !important;
+		border-color: var(--color-hairline) !important;
+		color: var(--color-muted) !important;
 	}
 
 	:global(.maplibregl-ctrl-attrib),
 	:global(.maplibregl-ctrl-attrib.maplibregl-compact),
 	:global(.maplibregl-ctrl-attrib.maplibregl-compact-show) {
-		background: #151517cc !important;
-		color: #8c8c96 !important;
+		background: color-mix(in srgb, var(--color-panel) 90%, transparent) !important;
+		color: var(--color-muted) !important;
 	}
 
 	:global(.maplibregl-ctrl-attrib a) {
-		color: #8c8c96 !important;
+		color: var(--color-muted) !important;
 	}
 
 	:global(.maplibregl-ctrl-attrib-button) {
+		filter: none;
+	}
+	:global([data-theme='dark'] .maplibregl-ctrl-icon),
+	:global([data-theme='dark'] .maplibregl-ctrl-attrib-button) {
 		filter: invert(0.85);
 	}
 </style>

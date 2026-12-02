@@ -14,7 +14,7 @@ import type { BusPosition } from '#lib/types';
 
 const TOPIC = 'buses-live';
 const EVENT = 'bus-location';
-const STALE_MS = 60_000; // un bus sin señal por 60 s desaparece del mapa
+const STALE_MS = 30_000; // un bus sin señal por 30 s desaparece del mapa
 const PRUNE_MS = 10_000;
 
 export type TrackerStatus = 'idle' | 'connecting' | 'live' | 'error';

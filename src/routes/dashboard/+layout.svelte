@@ -7,6 +7,8 @@
 	import MapIcon from '@lucide/svelte/icons/map';
 	import RouteIcon from '@lucide/svelte/icons/route';
 	import SettingsIcon from '@lucide/svelte/icons/settings';
+	import Sun from '@lucide/svelte/icons/sun';
+	import Moon from '@lucide/svelte/icons/moon';
 	import LogOut from '@lucide/svelte/icons/log-out';
 	import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
 	import { goto } from '$app/navigation';
@@ -15,6 +17,7 @@
 	import { formatAgo } from '#lib/format';
 	import { busTracker, type TrackerStatus } from '#lib/stores/bus-tracker.svelte';
 	import { session } from '#lib/stores/session.svelte';
+	import { theme } from '#lib/stores/theme.svelte';
 	import { USER_ROLE_LABEL } from '#lib/types';
 
 	let { children }: { children: Snippet } = $props();
@@ -30,6 +33,7 @@
 	let now = $state(Date.now());
 
 	onMount(() => {
+		theme.init();
 		const clock = setInterval(() => (now = Date.now()), 1_000);
 
 		void (async () => {
@@ -78,8 +82,8 @@
 	};
 
 	const STATUS_PILL: Record<TrackerStatus, string> = {
-		idle: 'border-hairline bg-white/[0.03] text-muted',
-		connecting: 'border-hairline bg-white/[0.03] text-muted',
+		idle: 'border-hairline bg-hover text-muted',
+		connecting: 'border-hairline bg-hover text-muted',
 		live: 'border-live/30 bg-live/10 text-live',
 		error: 'border-warn/30 bg-warn/10 text-warn'
 	};
@@ -134,8 +138,8 @@
 						class="flex items-center gap-2.5 rounded-md px-3 py-2 text-[13px] transition {isActive(
 							item.path
 						)
-							? 'bg-white/[0.06] font-medium text-ink'
-							: 'text-muted hover:bg-white/[0.03] hover:text-ink'}"
+							? 'bg-hover font-medium text-ink'
+							: 'text-muted hover:bg-hover hover:text-ink'}"
 					>
 						<Icon class="h-4 w-4 shrink-0" />
 						{item.label}
@@ -146,7 +150,7 @@
 			<div class="border-t border-hairline p-3">
 				<div class="flex items-center gap-2.5">
 					<div
-						class="grid h-8 w-8 shrink-0 place-items-center rounded-md text-[11px] font-semibold text-[#151517]"
+						class="grid h-8 w-8 shrink-0 place-items-center rounded-md text-[11px] font-semibold text-[#141417]"
 						style="background: linear-gradient(135deg, #ffd8c2, #ddccff 55%, #c8f5e4);"
 					>
 						{initials}
@@ -209,6 +213,20 @@
 				</div>
 
 				<div class="flex items-center gap-3">
+					<button
+						type="button"
+						onclick={() => theme.toggle()}
+						aria-label={theme.current === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
+						title={theme.current === 'dark' ? 'Modo claro' : 'Modo oscuro'}
+						class="grid h-8 w-8 place-items-center rounded-md border border-hairline text-muted transition hover:bg-hover hover:text-ink"
+					>
+						{#if theme.current === 'dark'}
+							<Sun class="h-4 w-4" />
+						{:else}
+							<Moon class="h-4 w-4" />
+						{/if}
+					</button>
+
 					{#if !session.canManage}
 						<span
 							class="rounded-md border border-warn/30 bg-warn/10 px-2 py-1 text-[10px] font-medium text-warn"
@@ -227,8 +245,8 @@
 						class="flex shrink-0 items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[11px] transition {isActive(
 							item.path
 						)
-							? 'bg-white/[0.05] font-medium text-ink'
-							: 'text-muted hover:bg-white/[0.03]'}"
+							? 'bg-hover font-medium text-ink'
+							: 'text-muted hover:bg-hover'}"
 					>
 						<Icon class="h-3.5 w-3.5" />
 						{item.label}

@@ -54,7 +54,10 @@
 		return {
 			bus_id: 'sim-bus-01',
 			route_id: route?.id ?? 'sim',
+			route_number: route?.short_code,
 			plate: 'SIM-001',
+			bus_type: 'combi',
+			direction: 'ida',
 			lat: -18.0146 + Math.sin(angle) * 0.008,
 			lng: -70.2505 + Math.cos(angle) * 0.008,
 			heading: (angle * 57.2958) % 360,

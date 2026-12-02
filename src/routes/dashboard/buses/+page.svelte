@@ -4,7 +4,17 @@
 	import { friendlyError } from '#lib/format';
 	import { supabase } from '#lib/supabase';
 	import { session } from '#lib/stores/session.svelte';
-	import { BUS_STATUS_LABEL, type Bus, type BusRoute, type BusStatus } from '#lib/types';
+	import {
+		BUS_STATUS_LABEL,
+		BUS_TYPE_LABEL,
+		BUS_TYPE_VALUES,
+		DIRECTION_LABEL,
+		type Bus,
+		type BusRoute,
+		type BusStatus,
+		type BusType,
+		type RouteDirection
+	} from '#lib/types';
 
 	type BusRow = Bus & {
 		routes: Pick<BusRoute, 'id' | 'name' | 'short_code' | 'color'> | null;
@@ -24,7 +34,9 @@
 		plate: '',
 		route_id: '',
 		capacity: 40,
-		status: 'inactive' as BusStatus
+		status: 'inactive' as BusStatus,
+		bus_type: '' as BusType | '',
+		direction: 'ida' as RouteDirection
 	});
 
 	onMount(async () => {
@@ -56,7 +68,14 @@
 	}
 
 	function resetForm() {
-		form = { plate: '', route_id: '', capacity: 40, status: 'inactive' };
+		form = {
+			plate: '',
+			route_id: '',
+			capacity: 40,
+			status: 'inactive',
+			bus_type: '',
+			direction: 'ida'
+		};
 	}
 
 	async function createBus(event: SubmitEvent) {
@@ -69,7 +88,9 @@
 			plate: form.plate.trim().toUpperCase(),
 			route_id: form.route_id || null,
 			capacity: form.capacity,
-			status: form.status
+			status: form.status,
+			bus_type: form.bus_type || null,
+			direction: form.direction
 		});
 
 		saving = false;
@@ -119,6 +140,40 @@
 
 		bus.route_id = routeId || null;
 		bus.routes = routes.find((route) => route.id === routeId) ?? null;
+	}
+
+	async function updateBusType(bus: BusRow, busType: string) {
+		error = null;
+		notice = null;
+
+		const { error: err } = await supabase
+			.from('buses')
+			.update({ bus_type: busType || null, updated_at: new Date().toISOString() })
+			.eq('id', bus.id);
+
+		if (err) {
+			error = friendlyError(err.message);
+			return;
+		}
+
+		bus.bus_type = (busType || null) as BusType | null;
+	}
+
+	async function updateDirection(bus: BusRow, direction: RouteDirection) {
+		error = null;
+		notice = null;
+
+		const { error: err } = await supabase
+			.from('buses')
+			.update({ direction, updated_at: new Date().toISOString() })
+			.eq('id', bus.id);
+
+		if (err) {
+			error = friendlyError(err.message);
+			return;
+		}
+
+		bus.direction = direction;
 	}
 
 	async function removeBus(bus: BusRow) {
@@ -180,7 +235,7 @@
 	{#if showForm && session.canManage}
 		<form
 			onsubmit={createBus}
-			class="mb-5 grid grid-cols-1 gap-3 rounded-md border border-hairline bg-panel p-4 sm:grid-cols-2 lg:grid-cols-5"
+			class="mb-5 grid grid-cols-1 gap-3 rounded-md border border-hairline bg-panel p-4 sm:grid-cols-2 lg:grid-cols-4"
 		>
 			<div class="lg:col-span-1">
 				<label for="plate" class="mb-1 block text-[10px] text-muted">Placa</label>
@@ -243,6 +298,42 @@
 				</div>
 			</div>
 
+			<div>
+				<label for="bus-type" class="mb-1 block text-[10px] text-muted">Tipo</label>
+				<div class="relative">
+					<select
+						id="bus-type"
+						bind:value={form.bus_type}
+						class="w-full appearance-none rounded-md border border-hairline bg-raised py-1.5 pr-7 pl-2.5 text-[11px] text-ink focus:border-white/20 focus:ring-0"
+					>
+						<option value="">Sin definir</option>
+						{#each BUS_TYPE_VALUES as type (type)}
+							<option value={type}>{BUS_TYPE_LABEL[type]}</option>
+						{/each}
+					</select>
+					<ChevronDown
+						class="pointer-events-none absolute top-1/2 right-2 h-3.5 w-3.5 -translate-y-1/2 text-muted"
+					/>
+				</div>
+			</div>
+
+			<div>
+				<label for="bus-direction" class="mb-1 block text-[10px] text-muted">Sentido</label>
+				<div class="relative">
+					<select
+						id="bus-direction"
+						bind:value={form.direction}
+						class="w-full appearance-none rounded-md border border-hairline bg-raised py-1.5 pr-7 pl-2.5 text-[11px] text-ink focus:border-white/20 focus:ring-0"
+					>
+						<option value="ida">{DIRECTION_LABEL.ida}</option>
+						<option value="vuelta">{DIRECTION_LABEL.vuelta}</option>
+					</select>
+					<ChevronDown
+						class="pointer-events-none absolute top-1/2 right-2 h-3.5 w-3.5 -translate-y-1/2 text-muted"
+					/>
+				</div>
+			</div>
+
 			<div class="flex items-end">
 				<button
 					type="submit"
@@ -266,12 +357,13 @@
 		</div>
 	{:else}
 		<div class="overflow-x-auto rounded-md border border-hairline">
-			<table class="w-full min-w-[640px] text-left text-[11px]">
+			<table class="w-full min-w-[780px] text-left text-[11px]">
 				<thead class="bg-raised text-[10px] tracking-wide text-muted uppercase">
 					<tr>
 						<th class="px-3 py-2 font-medium">Placa</th>
 						<th class="px-3 py-2 font-medium">Ruta</th>
 						<th class="px-3 py-2 font-medium">Capacidad</th>
+						<th class="px-3 py-2 font-medium">Tipo / sentido</th>
 						<th class="px-3 py-2 font-medium">Estado</th>
 						<th class="px-3 py-2 font-medium">Conductor</th>
 						<th class="px-3 py-2 text-right font-medium">Acciones</th>
@@ -306,6 +398,51 @@
 								{/if}
 							</td>
 							<td class="px-3 py-2 text-muted tabular-nums">{bus.capacity}</td>
+							<td class="px-3 py-2">
+								{#if session.canManage}
+									<div class="flex items-center gap-1.5">
+										<div class="relative inline-block">
+											<select
+												value={bus.bus_type ?? ''}
+												onchange={(event) =>
+													updateBusType(bus, (event.currentTarget as HTMLSelectElement).value)}
+												class="appearance-none rounded border border-hairline bg-raised py-1 pr-5 pl-1.5 text-[10px] text-ink focus:border-white/20 focus:ring-0"
+											>
+												<option value="">Tipo -</option>
+												{#each BUS_TYPE_VALUES as type (type)}
+													<option value={type}>{BUS_TYPE_LABEL[type]}</option>
+												{/each}
+											</select>
+											<ChevronDown
+												class="pointer-events-none absolute top-1/2 right-1 h-3 w-3 -translate-y-1/2 text-muted"
+											/>
+										</div>
+										<div class="relative inline-block">
+											<select
+												value={bus.direction}
+												onchange={(event) =>
+													updateDirection(
+														bus,
+														(event.currentTarget as HTMLSelectElement).value as RouteDirection
+													)}
+												class="appearance-none rounded border border-hairline bg-raised py-1 pr-5 pl-1.5 text-[10px] text-ink focus:border-white/20 focus:ring-0"
+											>
+												<option value="ida">Ida</option>
+												<option value="vuelta">Vuelta</option>
+											</select>
+											<ChevronDown
+												class="pointer-events-none absolute top-1/2 right-1 h-3 w-3 -translate-y-1/2 text-muted"
+											/>
+										</div>
+									</div>
+								{:else}
+									<span class="text-muted">
+										{bus.bus_type ? BUS_TYPE_LABEL[bus.bus_type] : 'Sin tipo'} · {DIRECTION_LABEL[
+											bus.direction
+										]}
+									</span>
+								{/if}
+							</td>
 							<td class="px-3 py-2">
 								{#if session.canManage}
 									<div class="relative inline-block">

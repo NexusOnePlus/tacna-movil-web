@@ -1,9 +1,17 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import type { BusPosition } from '#lib/types';
+import type { BusPosition, BusType, RouteDirection } from '#lib/types';
 
 const MAX_BODY_BYTES = 1024;
 const WEB_MERCATOR_LATITUDE = 85.05112878;
+
+/** Fila mínima de `buses` que necesita el evento para identificarse. */
+type FleetRow = {
+	id: string;
+	route_id: string | null;
+	bus_type: BusType | null;
+	direction: RouteDirection | null;
+};
 
 function coordinate(value: unknown, limit: number): number | null {
 	if (typeof value === 'string') {
@@ -67,23 +75,29 @@ export const POST: RequestHandler = async ({ request, url, fetch }) => {
 		return json({ error: 'Ruta, placa o nombre, o coordenadas inválidas.' }, { status: 422 });
 	}
 
+	const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
+	const apiKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
+	if (!supabaseUrl || !apiKey) {
+		return json({ error: 'Realtime sin configurar.' }, { status: 503 });
+	}
+
+	// Sin esto el evento sería anónimo: el rastreador solo conoce ruta y placa.
+	// Con la fila de `buses` el bus viaja con su id de flota, su tipo y su sentido.
+	const fleetBus = await lookupFleetBus(supabaseUrl, apiKey, plate);
+
 	const position: BusPosition = {
-		bus_id: `rastreo:${JSON.stringify([route, plate.toUpperCase()])}`,
-		route_id: '',
+		bus_id: fleetBus?.id ?? `rastreo:${JSON.stringify([route, plate.toUpperCase()])}`,
+		route_id: fleetBus?.route_id ?? '',
 		route_number: route,
 		plate,
+		bus_type: fleetBus?.bus_type ?? null,
+		direction: fleetBus?.direction ?? null,
 		lat,
 		lng,
 		heading: 0,
 		speed: 0,
 		updated_at: new Date().toISOString()
 	};
-
-	const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
-	const apiKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
-	if (!supabaseUrl || !apiKey) {
-		return json({ error: 'Realtime sin configurar.' }, { status: 503 });
-	}
 	try {
 		const headers: Record<string, string> = { apikey: apiKey, 'content-type': 'application/json' };
 		if (apiKey.startsWith('eyJ')) headers.Authorization = `Bearer ${apiKey}`;
@@ -103,3 +117,35 @@ export const POST: RequestHandler = async ({ request, url, fetch }) => {
 	}
 	return json({ error: 'No se pudo difundir el reporte.' }, { status: 502 });
 };
+
+/**
+ * Busca el bus de la flota por placa. Si no existe o la consulta falla, el
+ * reporte sigue su curso con un id sintético: nunca se pierde una posición por
+ * un problema de lectura.
+ */
+async function lookupFleetBus(
+	supabaseUrl: string,
+	apiKey: string,
+	plate: string
+): Promise<FleetRow | null> {
+	try {
+		const url = new URL('/rest/v1/buses', supabaseUrl);
+		url.searchParams.set('select', 'id,route_id,bus_type,direction');
+		url.searchParams.set('plate', `eq.${plate.toUpperCase()}`);
+		url.searchParams.set('limit', '1');
+
+		const headers: Record<string, string> = { apikey: apiKey };
+		if (apiKey.startsWith('eyJ')) headers.Authorization = `Bearer ${apiKey}`;
+
+		const response = await fetch(url, {
+			headers,
+			signal: AbortSignal.timeout(2_500)
+		});
+		if (!response.ok) return null;
+
+		const rows = (await response.json()) as FleetRow[];
+		return rows[0] ?? null;
+	} catch {
+		return null;
+	}
+}

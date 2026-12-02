@@ -20,10 +20,13 @@
 		routes: Pick<BusRoute, 'id' | 'name' | 'short_code' | 'color'> | null;
 	};
 
+	type Driver = { id: string; full_name: string };
+
 	const STATUSES: BusStatus[] = ['active', 'inactive', 'maintenance'];
 
 	let buses = $state<BusRow[]>([]);
 	let routes = $state<BusRoute[]>([]);
+	let drivers = $state<Driver[]>([]);
 	let loading = $state(true);
 	let saving = $state(false);
 	let error = $state<string | null>(null);
@@ -36,11 +39,12 @@
 		capacity: 40,
 		status: 'inactive' as BusStatus,
 		bus_type: '' as BusType | '',
-		direction: 'ida' as RouteDirection
+		direction: 'ida' as RouteDirection,
+		driver_id: ''
 	});
 
 	onMount(async () => {
-		await Promise.all([loadBuses(), loadRoutes()]);
+		await Promise.all([loadBuses(), loadRoutes(), loadDrivers()]);
 		loading = false;
 	});
 
@@ -67,6 +71,20 @@
 		routes = (data ?? []) as BusRoute[];
 	}
 
+	async function loadDrivers() {
+		const { data, error: err } = await supabase
+			.from('profiles')
+			.select('id, full_name')
+			.eq('role', 'driver')
+			.order('full_name');
+
+		if (err) {
+			error ??= friendlyError(err.message);
+			return;
+		}
+		drivers = (data ?? []) as Driver[];
+	}
+
 	function resetForm() {
 		form = {
 			plate: '',
@@ -74,7 +92,8 @@
 			capacity: 40,
 			status: 'inactive',
 			bus_type: '',
-			direction: 'ida'
+			direction: 'ida',
+			driver_id: ''
 		};
 	}
 
@@ -82,15 +101,28 @@
 		event.preventDefault();
 		error = null;
 		notice = null;
+
+		const plate = form.plate.trim().toUpperCase();
+		const driverId = form.driver_id || null;
+		const previous = driverId ? buses.find((row) => row.driver_id === driverId) : undefined;
+
+		if (
+			previous &&
+			!confirm(`Ese conductor ya está en ${previous.plate}. ¿Reasignarlo a ${plate}?`)
+		) {
+			return;
+		}
+
 		saving = true;
 
 		const { error: err } = await supabase.from('buses').insert({
-			plate: form.plate.trim().toUpperCase(),
+			plate,
 			route_id: form.route_id || null,
 			capacity: form.capacity,
 			status: form.status,
 			bus_type: form.bus_type || null,
-			direction: form.direction
+			direction: form.direction,
+			driver_id: driverId
 		});
 
 		saving = false;
@@ -100,7 +132,15 @@
 			return;
 		}
 
-		notice = `Bus ${form.plate.trim().toUpperCase()} registrado.`;
+		if (previous) {
+			const { error: clearErr } = await supabase
+				.from('buses')
+				.update({ driver_id: null, updated_at: new Date().toISOString() })
+				.eq('id', previous.id);
+			if (clearErr) error = friendlyError(clearErr.message);
+		}
+
+		notice = `Bus ${plate} registrado.`;
 		resetForm();
 		showForm = false;
 		await loadBuses();
@@ -174,6 +214,68 @@
 		}
 
 		bus.direction = direction;
+	}
+
+	async function assignDriver(bus: BusRow, driverId: string, select?: HTMLSelectElement) {
+		error = null;
+		notice = null;
+		const next = driverId || null;
+
+		if (!next) {
+			await updateDriver(bus, null);
+			if (select && (bus.driver_id ?? '') !== '') select.value = bus.driver_id ?? '';
+			return;
+		}
+
+		const previous = buses.find((row) => row.driver_id === next && row.id !== bus.id);
+		if (
+			previous &&
+			!confirm(`Ese conductor ya está en ${previous.plate}. ¿Reasignarlo a ${bus.plate}?`)
+		) {
+			if (select) select.value = bus.driver_id ?? '';
+			return;
+		}
+
+		if (previous) {
+			const { error: err } = await supabase
+				.from('buses')
+				.update({ driver_id: null, updated_at: new Date().toISOString() })
+				.eq('id', previous.id);
+
+			if (err) {
+				error = friendlyError(err.message);
+				return;
+			}
+			previous.driver_id = null;
+		}
+
+		await updateDriver(bus, next);
+		if (select && (bus.driver_id ?? '') !== next) select.value = bus.driver_id ?? '';
+	}
+
+	async function updateDriver(bus: BusRow, driverId: string | null) {
+		const { error: err } = await supabase
+			.from('buses')
+			.update({ driver_id: driverId, updated_at: new Date().toISOString() })
+			.eq('id', bus.id);
+
+		if (err) {
+			error = friendlyError(err.message);
+			return;
+		}
+
+		bus.driver_id = driverId;
+		if (!driverId) {
+			notice = `${bus.plate}: sin conductor.`;
+			return;
+		}
+		const driver = drivers.find((row) => row.id === driverId);
+		notice = `${bus.plate}: ${driver?.full_name ?? 'conductor asignado'}.`;
+	}
+
+	function driverName(driverId: string | null): string {
+		if (!driverId) return '-';
+		return drivers.find((driver) => driver.id === driverId)?.full_name ?? driverId.slice(0, 8);
 	}
 
 	async function removeBus(bus: BusRow) {
@@ -334,6 +436,25 @@
 				</div>
 			</div>
 
+			<div>
+				<label for="driver" class="mb-1 block text-[10px] text-muted">Conductor</label>
+				<div class="relative">
+					<select
+						id="driver"
+						bind:value={form.driver_id}
+						class="w-full appearance-none rounded-md border border-hairline bg-raised py-1.5 pr-7 pl-2.5 text-[11px] text-ink focus:border-white/20 focus:ring-0"
+					>
+						<option value="">Sin asignar</option>
+						{#each drivers as driver (driver.id)}
+							<option value={driver.id}>{driver.full_name || driver.id.slice(0, 8)}</option>
+						{/each}
+					</select>
+					<ChevronDown
+						class="pointer-events-none absolute top-1/2 right-2 h-3.5 w-3.5 -translate-y-1/2 text-muted"
+					/>
+				</div>
+			</div>
+
 			<div class="flex items-end">
 				<button
 					type="submit"
@@ -357,7 +478,7 @@
 		</div>
 	{:else}
 		<div class="overflow-x-auto rounded-md border border-hairline">
-			<table class="w-full min-w-[780px] text-left text-[11px]">
+			<table class="w-full min-w-[900px] text-left text-[11px]">
 				<thead class="bg-raised text-[10px] tracking-wide text-muted uppercase">
 					<tr>
 						<th class="px-3 py-2 font-medium">Placa</th>
@@ -480,8 +601,36 @@
 									</span>
 								{/if}
 							</td>
-							<td class="px-3 py-2 text-muted">
-								{bus.driver_id ? bus.driver_id.slice(0, 8) : '—'}
+							<td class="px-3 py-2">
+								{#if session.canManage}
+									<div class="relative inline-block">
+										<select
+											value={bus.driver_id ?? ''}
+											onchange={(event) => {
+												const select = event.currentTarget as HTMLSelectElement;
+												void assignDriver(bus, select.value, select);
+											}}
+											class="w-44 appearance-none rounded border border-hairline bg-raised py-1 pr-6 pl-1.5 text-[10px] text-ink focus:border-white/20 focus:ring-0"
+										>
+											<option value="">Sin asignar</option>
+											{#each drivers as driver (driver.id)}
+												<option value={driver.id}>
+													{driver.full_name || driver.id.slice(0, 8)}
+												</option>
+											{/each}
+											{#if bus.driver_id && !drivers.some((driver) => driver.id === bus.driver_id)}
+												<option value={bus.driver_id}>
+													{bus.driver_id.slice(0, 8)} (sin perfil)
+												</option>
+											{/if}
+										</select>
+										<ChevronDown
+											class="pointer-events-none absolute top-1/2 right-1.5 h-3 w-3 -translate-y-1/2 text-muted"
+										/>
+									</div>
+								{:else}
+									<span class="text-muted">{driverName(bus.driver_id)}</span>
+								{/if}
 							</td>
 							<td class="px-3 py-2 text-right">
 								{#if session.canManage}
@@ -504,8 +653,10 @@
 	{/if}
 
 	<p class="mt-4 text-[10px] text-muted">
-		Los conductores se asignan desde Supabase Auth → <code>profiles.role = 'driver'</code>. Los
-		cambios de estado se propagan al panel sin recargar si habilitas Realtime en la tabla
+		Los conductores salen de Supabase Auth y necesitan su fila en
+		<code>profiles</code> con <code>role = 'driver'</code>. Si no aparece en la lista, crea o
+		corrige ese perfil. Un conductor queda en un solo bus: al reasignarlo se libera el anterior. Los
+		cambios de estado se propagan al panel sin recargar si habilitas Realtime en
 		<code>buses</code>.
 	</p>
 </div>

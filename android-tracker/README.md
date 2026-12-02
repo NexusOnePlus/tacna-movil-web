@@ -32,16 +32,18 @@ desde esta carpeta con JDK 17, Gradle 8.11.1, Android SDK 35 y Build Tools 35.0.
 Configura `ANDROID_HOME` con la ruta del SDK.
 
 ```powershell
-gradle :app:assembleDebug :app:lintDebug `
-  -PsupabaseUrl=https://TU-PROYECTO.supabase.co `
-  -PsupabaseAnonKey=TU_ANON_KEY
+gradle :app:assembleDebug :app:lintDebug
 (Get-Item .\app\build\outputs\apk\debug\app-debug.apk).Length
 ```
 
-El segundo comando devuelve el tamaño del APK en bytes. El destino predeterminado
-es `https://tacna-panel.glook.pro/api/rastreo`. Para compilar para otro despliegue,
-pasa `-PrastreoEndpoint=https://tu-panel.example/api/rastreo` a Gradle.
+El segundo comando devuelve el tamaño del APK en bytes. Gradle toma
+`VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY` de `../.env`, el mismo archivo que
+usa el panel. Si ese archivo no existe, o quieres apuntar a otro proyecto, pasa
+`-PsupabaseUrl=... -PsupabaseAnonKey=...` (tienen prioridad). Después de cambiar
+el `.env`, ejecuta `gradle clean :app:assembleDebug` para regenerar BuildConfig.
 
-Las credenciales de Supabase se pasan como propiedades de Gradle y no se
-versionan. Si faltan, la app compila pero muestra `Falta configurar Supabase en
-la compilación` al intentar entrar.
+El destino predeterminado es `https://tacna-panel.glook.pro/api/rastreo`. Para
+compilar para otro despliegue, pasa `-PrastreoEndpoint=https://tu-panel.example/api/rastreo`.
+
+El `.env` no se versiona. Si faltan las credenciales, la app compila pero muestra
+`Falta configurar Supabase en la compilación` al intentar entrar.

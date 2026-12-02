@@ -2,7 +2,7 @@ import java.io.File
 import java.net.URI
 
 plugins {
-    id("com.android.application") version "8.9.2"
+    id("com.android.application") version "9.2.1"
 }
 
 /** Lee una clave de un .env local; no imprime valores ni se versiona. */
@@ -21,12 +21,12 @@ fun envValue(file: File, key: String): String {
 
 android {
     namespace = "pro.glook.tacnamovil.rastreo"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "pro.glook.tacnamovil.rastreo"
         minSdk = 26
-        targetSdk = 35
+        targetSdk = 36
         versionCode = 3
         versionName = "0.3.0"
 

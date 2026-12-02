@@ -34,20 +34,25 @@ vuelve a leer.
 
 ## Compilación
 
-Abre esta carpeta como proyecto independiente en Android Studio o compílala
-desde esta carpeta con JDK 17, Gradle 8.11.1, Android SDK 35 y Build Tools 35.0.0.
-Configura `ANDROID_HOME` con la ruta del SDK.
+El proyecto incluye el wrapper de Gradle 9.4.1 y usa AGP 9.2.1 con
+`compileSdk 36`. Con JDK 17 o superior (Android Studio trae uno) y el SDK de
+Android configurado:
 
 ```powershell
-gradle :app:assembleDebug :app:lintDebug
+$env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"
+$env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"
+.\gradlew.bat :app:assembleDebug
 (Get-Item .\app\build\outputs\apk\debug\app-debug.apk).Length
 ```
+
+La primera ejecución descarga Gradle 9.4.1. También puedes abrir esta carpeta
+como proyecto independiente en Android Studio y usar **Build > Build APK(s)**.
 
 El segundo comando devuelve el tamaño del APK en bytes. Gradle toma
 `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY` de `../.env`, el mismo archivo que
 usa el panel. Si ese archivo no existe, o quieres apuntar a otro proyecto, pasa
 `-PsupabaseUrl=... -PsupabaseAnonKey=...` (tienen prioridad). Después de cambiar
-el `.env`, ejecuta `gradle clean :app:assembleDebug` para regenerar BuildConfig.
+el `.env`, ejecuta `.\gradlew.bat clean :app:assembleDebug`.
 
 El `.env` no se versiona. Si faltan las credenciales, la app compila pero muestra
 `Falta configurar Supabase en la compilación` al intentar entrar.

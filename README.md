@@ -122,12 +122,12 @@ entra directo a `/login` o usa `/dashboard?panel`.
   tablas a la publicación `supabase_realtime`. Un bus sin señal desaparece del
   mapa a los 60 s.
 - **Rastreo Android**: [proyecto del APK](android-tracker/README.md). El conductor
-entra con su cuenta de Supabase y el teléfono envía `POST /api/rastreo` por HTTPS
-con un JSON de hasta 1 KiB, por ejemplo `{"lat":-18.0146,"lng":-70.2505}`.
-El token viaja como `Authorization: Bearer`: el endpoint lo valida contra
-Supabase Auth, resuelve el bus por `buses.driver_id` y publica su `bus_id`,
-placa, ruta, tipo y sentido. La placa del formulario ya no identifica al
-conductor; sirve solo como dato de control.
+entra con su cuenta de Supabase y el teléfono publica **directo a Realtime**, sin
+Worker intermedio: resuelve su bus con `my_bus` y envía por
+`POST /realtime/v1/api/broadcast` con `apikey` y `Authorization: Bearer`.
+El canal `buses-live` es privado: la política de `realtime.messages` permite leer
+a cualquiera y escribir solo al conductor asignado o al despacho. Requiere
+desactivar **Allow public access** en Realtime Settings.
   El endpoint admite reportes sin autenticación del dispositivo.
 - **Flota y rutas**: consultas normales a Supabase protegidas por RLS.
 - **Sesión**: `supabase.auth` en el cliente (localStorage); el panel se renderiza

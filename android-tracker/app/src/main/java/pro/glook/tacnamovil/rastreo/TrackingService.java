@@ -13,6 +13,7 @@ import android.os.Build;
 import android.os.IBinder;
 import android.os.SystemClock;
 
+import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
@@ -29,12 +30,17 @@ import javax.net.ssl.HttpsURLConnection;
 public final class TrackingService extends Service implements LocationListener {
     private static final String CHANNEL = "rastreo";
     private static final String STOP = "pro.glook.tacnamovil.rastreo.STOP";
+    private static final String TOPIC = "buses-live";
+    private static final String EVENT = "bus-location";
+    private static final long BUS_TTL_MS = 5 * 60_000L;
     static boolean active;
 
     private LocationManager locationManager;
     private SupabaseAuth auth;
     private ScheduledExecutorService sender;
     private volatile Location latest;
+    private LiveBus bus;
+    private long busCheckedAt;
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
@@ -102,30 +108,52 @@ public final class TrackingService extends Service implements LocationListener {
             return;
         }
 
-        int code = post(fix, token);
-        if (code == 401) {
-            // El token pudo revocarse antes de vencer: se renueva una vez.
+        long now = System.currentTimeMillis();
+        if (busCheckedAt == 0L || now - busCheckedAt > BUS_TTL_MS) {
             try {
-                post(fix, auth.refresh());
-            } catch (IOException expired) {
-                // Sin sesión válida no hay nada que enviar; el conductor debe entrar.
+                bus = LiveBus.load(token);
+                busCheckedAt = now;
+            } catch (IOException unavailable) {
+                bus = null;
+            }
+        }
+        if (bus == null) return;
+
+        int code = publish(bus, fix, token);
+        if (code == 401 || code == 403) {
+            // Token revocado o bus reasignado: se renueva y se recarga la flota.
+            try {
+                String refreshed = auth.refresh();
+                bus = LiveBus.load(refreshed);
+                busCheckedAt = System.currentTimeMillis();
+                if (bus != null) publish(bus, fix, refreshed);
+            } catch (IOException unavailable) {
+                bus = null;
+                busCheckedAt = 0L;
             }
         }
     }
 
-    private int post(Location fix, String token) {
+    private int publish(LiveBus bus, Location fix, String token) {
         HttpsURLConnection connection = null;
         try {
+            JSONObject message = new JSONObject()
+                    .put("topic", TOPIC)
+                    .put("event", EVENT)
+                    .put("private", true)
+                    .put("payload", bus.payload(fix.getLatitude(), fix.getLongitude()));
             byte[] body = new JSONObject()
-                    .put("lat", fix.getLatitude())
-                    .put("lng", fix.getLongitude())
+                    .put("messages", new JSONArray().put(message))
                     .toString().getBytes(StandardCharsets.UTF_8);
-            connection = (HttpsURLConnection) new URL(BuildConfig.RASTREO_ENDPOINT).openConnection();
+
+            connection = (HttpsURLConnection) new URL(
+                    LiveBus.baseUrl() + "/realtime/v1/api/broadcast").openConnection();
             connection.setConnectTimeout(4_000);
             connection.setReadTimeout(5_000);
             connection.setInstanceFollowRedirects(false);
             connection.setRequestMethod("POST");
             connection.setRequestProperty("Content-Type", "application/json");
+            connection.setRequestProperty("apikey", BuildConfig.SUPABASE_ANON_KEY);
             connection.setRequestProperty("Authorization", "Bearer " + token);
             connection.setFixedLengthStreamingMode(body.length);
             connection.setDoOutput(true);

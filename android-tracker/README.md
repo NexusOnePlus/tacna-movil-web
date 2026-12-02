@@ -11,19 +11,26 @@ Supabase Auth y lo guarda localmente; el access token se renueva solo antes de
 vencer. El usuario debe existir en Authentication y tener su perfil con
 `role = 'driver'` y un bus asignado en `buses.driver_id`.
 
-Sin sesión, **Iniciar envío** queda bloqueado. El token viaja en cada reporte
-como `Authorization: Bearer`, y el endpoint `/api/rastreo` lo valida contra
-Supabase: resuelve el bus por `driver_id` y publica su `bus_id`, ruta, placa,
-tipo y sentido. La placa que escribe el conductor ya no se usa para identificarlo.
+Sin sesión, **Iniciar envío** queda bloqueado.
 
 ## Envío
 
 Con la sesión iniciada, pulsa **Iniciar envío**. Android minimiza la pantalla y
 mantiene el servicio de ubicación con una notificación.
 
-El servicio envía por HTTPS la última posición reciente cada cinco segundos. Si
-se pierde la conexión, el siguiente envío usa la posición más reciente
-disponible. Si el token es rechazado, se renueva una vez y se reintenta.
+La app resuelve su bus con `my_bus` y publica **directo a Supabase Realtime**,
+sin Worker intermedio:
+
+```text
+POST https://<ref>.supabase.co/realtime/v1/api/broadcast
+apikey: <publishable>
+Authorization: Bearer <JWT del conductor>
+```
+
+El canal `buses-live` es privado. La política de `realtime.messages` deja leer
+a cualquiera y escribir solo al conductor asignado o al despacho. El bus se
+recarga cada cinco minutos, y al recibir 401 o 403 se renueva el token y se
+vuelve a leer.
 
 ## Compilación
 
@@ -42,8 +49,12 @@ usa el panel. Si ese archivo no existe, o quieres apuntar a otro proyecto, pasa
 `-PsupabaseUrl=... -PsupabaseAnonKey=...` (tienen prioridad). Después de cambiar
 el `.env`, ejecuta `gradle clean :app:assembleDebug` para regenerar BuildConfig.
 
-El destino predeterminado es `https://tacna-panel.glook.pro/api/rastreo`. Para
-compilar para otro despliegue, pasa `-PrastreoEndpoint=https://tu-panel.example/api/rastreo`.
-
 El `.env` no se versiona. Si faltan las credenciales, la app compila pero muestra
 `Falta configurar Supabase en la compilación` al intentar entrar.
+
+## Requisitos en Supabase
+
+1. `schema/004_driver_fleet.sql`: tipo de bus, sentido y vista `my_bus`.
+2. `schema/006_realtime_buses.sql`: políticas del canal privado.
+3. Desactivar **Allow public access** en Realtime Settings. Sin eso, el canal
+   público sigue aceptando escrituras de cualquiera con la publishable key.

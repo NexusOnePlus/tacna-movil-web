@@ -6,9 +6,10 @@ import type { BusPosition } from '#lib/types';
  * Store de posiciones en vivo (Supabase Realtime Broadcast).
  *
  * Importante: NO usa `postgres_changes`, por lo que no requiere que las tablas
- * estén en la publicación `supabase_realtime`. El canal se declara con
- * `broadcast.self = true` para que el emisor (p. ej. el simulador del dashboard)
- * reciba también su propio evento y pruebe el pipeline completo.
+ * estén en la publicación `supabase_realtime`. El canal es privado: la lectura
+ * la permite la política de `realtime.messages` para `public` y la escritura
+ * solo para conductor asignado o despacho. `broadcast.self = true` hace que el
+ * emisor (p. ej. el simulador del dashboard) reciba su propio evento.
  */
 
 const TOPIC = 'buses-live';
@@ -43,7 +44,9 @@ class BusTracker {
 		this.status = 'connecting';
 		this.lastError = null;
 
-		const channel = supabase.channel(TOPIC, { config: { broadcast: { self: true } } });
+		const channel = supabase.channel(TOPIC, {
+			config: { private: true, broadcast: { self: true } }
+		});
 
 		channel.on('broadcast', { event: EVENT }, ({ payload }) => {
 			this.applyPosition(payload);

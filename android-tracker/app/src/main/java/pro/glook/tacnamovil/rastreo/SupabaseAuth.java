@@ -19,7 +19,7 @@ import javax.net.ssl.HttpsURLConnection;
  *
  * Guarda access_token, refresh_token y vencimiento en SharedPreferences. El
  * access token vive una hora; se renueva 60 s antes de vencer. Sin sesión, el
- * endpoint /api/rastreo responde 401.
+ * Supabase rechaza la publicación en el canal.
  */
 final class SupabaseAuth {
     private static final String KEY_ACCESS = "access_token";

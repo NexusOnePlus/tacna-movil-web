@@ -27,13 +27,8 @@ android {
         applicationId = "pro.glook.tacnamovil.rastreo"
         minSdk = 26
         targetSdk = 35
-        versionCode = 2
-        versionName = "0.2.0"
-
-        val endpoint = providers.gradleProperty("rastreoEndpoint")
-            .orElse("https://tacna-panel.glook.pro/api/rastreo").get()
-        val url = URI(endpoint)
-        require(url.scheme == "https" && url.host != null && url.userInfo == null)
+        versionCode = 3
+        versionName = "0.3.0"
 
         // Misma configuración que el panel: ../.env es tacna-movil-web/.env.
         // -PsupabaseUrl / -PsupabaseAnonKey tienen prioridad.
@@ -49,7 +44,6 @@ android {
             require(authUrl.scheme == "https" && authUrl.host != null && authUrl.userInfo == null)
         }
 
-        buildConfigField("String", "RASTREO_ENDPOINT", "\"$endpoint\"")
         buildConfigField("String", "SUPABASE_URL", "\"$supabaseUrl\"")
         buildConfigField("String", "SUPABASE_ANON_KEY", "\"$supabaseAnonKey\"")
     }

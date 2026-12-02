@@ -39,11 +39,7 @@ Usa Bun, no npm.
 
 ## Memoria
 
-La memoria del proyecto vive en Basic Memory (MCP `memory-tacna-web`, proyecto
-`tacna-movil-web`). No hay repo de contexto externo.
-
-- Al empezar: `bm_read` o `bm_search` de `Estado actual` y `Restricciones del proyecto`.
-- Arquitectura y flujos: `Arquitectura` y `Cómo funciona el sistema`.
-- Reglas generales del sistema: MCP `basic-memory`, proyecto `global`.
-- Al cerrar: `bm_write` en `sesiones/`, `decisiones/` o `problemas/`.
+- Engram detecta el proyecto por la carpeta del repo (`tacna-movil-web`).
+- Al empezar: `mem_context` para recuperar lo previo.
+- Al cerrar: `mem_save` solo si hay una decisión, causa o restricción durable.
 - Nunca secretos, tokens, datos de clientes ni rutas internas.

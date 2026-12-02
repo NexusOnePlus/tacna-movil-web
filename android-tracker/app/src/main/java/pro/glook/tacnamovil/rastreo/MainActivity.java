@@ -3,7 +3,6 @@ package pro.glook.tacnamovil.rastreo;
 import android.Manifest;
 import android.app.Activity;
 import android.content.Intent;
-import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.location.LocationManager;
 import android.os.Build;
@@ -17,16 +16,24 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
+import java.io.IOException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
 public final class MainActivity extends Activity {
     private static final int LOCATION_PERMISSION = 1;
     private static final int LOCATION_SETTINGS = 2;
     private static final int NOTIFICATION_PERMISSION = 3;
 
     private TextView status;
+    private TextView authStatus;
     private Button setup;
-    private SharedPreferences vehicle;
-    private EditText routeField;
-    private EditText plateField;
+    private Button loginButton;
+    private Button logoutButton;
+    private SupabaseAuth auth;
+    private ExecutorService executor;
+    private EditText emailField;
+    private EditText passwordField;
     private boolean autoStart;
 
     @Override
@@ -37,9 +44,42 @@ public final class MainActivity extends Activity {
         int padding = Math.round(16 * getResources().getDisplayMetrics().density);
         layout.setPadding(padding, padding, padding, padding);
 
-        vehicle = getSharedPreferences("vehicle", MODE_PRIVATE);
-        routeField = addVehicleField(layout, R.string.ruta, "route");
-        plateField = addVehicleField(layout, R.string.placa_o_nombre, "plate_or_name");
+        auth = new SupabaseAuth(getSharedPreferences("auth", MODE_PRIVATE));
+        executor = Executors.newSingleThreadExecutor();
+
+        TextView accountCaption = new TextView(this);
+        accountCaption.setText(R.string.cuenta);
+        layout.addView(accountCaption);
+
+        emailField = addField(
+                layout,
+                R.string.correo,
+                InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS,
+                auth.email());
+        passwordField = addField(
+                layout,
+                R.string.contrasena,
+                InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD,
+                "");
+
+        authStatus = new TextView(this);
+        layout.addView(authStatus);
+
+        LinearLayout accountActions = new LinearLayout(this);
+        accountActions.setOrientation(LinearLayout.HORIZONTAL);
+        loginButton = new Button(this);
+        loginButton.setText(R.string.entrar);
+        loginButton.setOnClickListener(view -> submitLogin());
+        logoutButton = new Button(this);
+        logoutButton.setText(R.string.salir);
+        logoutButton.setOnClickListener(view -> {
+            auth.signOut();
+            passwordField.setText("");
+            updateAuthStatus();
+        });
+        accountActions.addView(loginButton);
+        accountActions.addView(logoutButton);
+        layout.addView(accountActions);
 
         status = new TextView(this);
         setup = new Button(this);
@@ -50,20 +90,13 @@ public final class MainActivity extends Activity {
                 TrackingService.active = false;
                 updateStatus();
             } else {
-                if (!saveVehicle()) return;
                 autoStart = true;
                 prepareLocation();
             }
         });
-
         layout.addView(status);
-        Button save = new Button(this);
-        save.setText(R.string.guardar);
-        save.setOnClickListener(view -> {
-            if (saveVehicle()) status.setText(R.string.guardado);
-        });
-        layout.addView(save);
         layout.addView(setup);
+
         ScrollView scroll = new ScrollView(this);
         scroll.setFitsSystemWindows(true);
         scroll.addView(layout);
@@ -71,21 +104,19 @@ public final class MainActivity extends Activity {
         getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);
 
         autoStart = savedInstanceState == null || savedInstanceState.getBoolean("autoStart");
+        updateAuthStatus();
         if (savedInstanceState == null && !TrackingService.active) {
             prepareLocation();
-        } else {
-            updateStatus();
         }
     }
 
-    private EditText addVehicleField(LinearLayout layout, int label, String key) {
+    private EditText addField(LinearLayout layout, int label, int inputType, String value) {
         EditText field = new EditText(this);
         field.setId(android.view.View.generateViewId());
         field.setSingleLine(true);
-        boolean routeField = label == R.string.ruta;
-        field.setInputType(routeField ? InputType.TYPE_CLASS_NUMBER : InputType.TYPE_CLASS_TEXT);
-        field.setFilters(new InputFilter[]{new InputFilter.LengthFilter(routeField ? 6 : 64)});
-        field.setText(vehicle.getString(key, ""));
+        field.setInputType(inputType);
+        field.setFilters(new InputFilter[]{new InputFilter.LengthFilter(120)});
+        field.setText(value);
 
         TextView caption = new TextView(this);
         caption.setText(label);
@@ -96,23 +127,48 @@ public final class MainActivity extends Activity {
         return field;
     }
 
-    private boolean saveVehicle() {
-        String route = routeField.getText().toString().trim();
-        String plate = plateField.getText().toString().trim();
-        if (!route.matches("[0-9]{1,6}")) {
-            routeField.setError(getString(R.string.ruta_invalida));
-            return false;
+    private void submitLogin() {
+        String email = emailField.getText().toString().trim();
+        String password = passwordField.getText().toString();
+        if (!email.contains("@") || password.isEmpty()) {
+            passwordField.setError(getString(R.string.credenciales_invalidas));
+            return;
         }
-        if (plate.isEmpty() || plate.matches("(?s).*[\\p{C}].*")) {
-            plateField.setError(getString(R.string.placa_invalida));
-            return false;
+
+        loginButton.setEnabled(false);
+        authStatus.setText(R.string.conectando);
+        executor.execute(() -> {
+            try {
+                auth.signIn(email, password);
+                runOnUiThread(() -> {
+                    passwordField.setText("");
+                    updateAuthStatus();
+                });
+            } catch (IOException error) {
+                runOnUiThread(() -> {
+                    authStatus.setText(error.getMessage());
+                    loginButton.setEnabled(true);
+                });
+            }
+        });
+    }
+
+    private void updateAuthStatus() {
+        boolean active = auth.hasSession();
+        if (active) {
+            authStatus.setText(getString(R.string.sesion_activa) + ": " + auth.email());
+        } else {
+            authStatus.setText(R.string.sin_sesion);
         }
-        vehicle.edit().putString("route", route).putString("plate_or_name", plate).apply();
-        return true;
+        loginButton.setEnabled(!active);
+        logoutButton.setEnabled(active);
+        updateStatus();
     }
 
     private void prepareLocation() {
         updateStatus();
+        if (!auth.hasSession()) return;
+
         if (hasPreciseLocation()) {
             if (!isLocationEnabled()) {
                 startActivityForResult(
@@ -138,9 +194,7 @@ public final class MainActivity extends Activity {
     }
 
     private void startTracking() {
-        if (TrackingService.active) return;
-        if (!vehicle.getString("route", "").matches("[0-9]{1,6}")
-                || vehicle.getString("plate_or_name", "").isEmpty()) return;
+        if (!auth.hasSession() || TrackingService.active) return;
         if (Build.VERSION.SDK_INT >= 33
                 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
                     != PackageManager.PERMISSION_GRANTED
@@ -169,6 +223,11 @@ public final class MainActivity extends Activity {
     }
 
     private void updateStatus() {
+        if (!auth.hasSession()) {
+            status.setText(R.string.inicia_sesion);
+            setup.setText(R.string.preparar);
+            return;
+        }
         if (TrackingService.active) {
             status.setText(R.string.transmitiendo);
             setup.setText(R.string.detener);
@@ -217,5 +276,11 @@ public final class MainActivity extends Activity {
             updateStatus();
             if (hasPreciseLocation() && isLocationEnabled() && autoStart) startTracking();
         }
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (executor != null) executor.shutdownNow();
+        super.onDestroy();
     }
 }

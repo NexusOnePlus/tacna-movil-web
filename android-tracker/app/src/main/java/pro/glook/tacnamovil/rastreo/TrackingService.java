@@ -6,7 +6,6 @@ import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.Service;
 import android.content.Intent;
-import android.content.SharedPreferences;
 import android.location.Location;
 import android.location.LocationListener;
 import android.location.LocationManager;
@@ -21,7 +20,6 @@ import java.io.IOException;
 import java.io.OutputStream;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
-import java.util.Map;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
@@ -34,7 +32,7 @@ public final class TrackingService extends Service implements LocationListener {
     static boolean active;
 
     private LocationManager locationManager;
-    private SharedPreferences vehicle;
+    private SupabaseAuth auth;
     private ScheduledExecutorService sender;
     private volatile Location latest;
 
@@ -47,7 +45,7 @@ public final class TrackingService extends Service implements LocationListener {
         if (sender != null) return START_NOT_STICKY;
 
         startForeground(1, createNotification());
-        vehicle = getSharedPreferences("vehicle", MODE_PRIVATE);
+        auth = new SupabaseAuth(getSharedPreferences("auth", MODE_PRIVATE));
         locationManager = getSystemService(LocationManager.class);
         String provider = LocationManager.GPS_PROVIDER;
         if (Build.VERSION.SDK_INT >= 31
@@ -97,17 +95,28 @@ public final class TrackingService extends Service implements LocationListener {
         if (fix == null || SystemClock.elapsedRealtimeNanos() - fix.getElapsedRealtimeNanos()
                 > TimeUnit.SECONDS.toNanos(20)) return;
 
-        Map<String, ?> fields = vehicle.getAll();
-        String route = fields.get("route") instanceof String ? ((String) fields.get("route")).trim() : "";
-        String plate = fields.get("plate_or_name") instanceof String
-                ? ((String) fields.get("plate_or_name")).trim() : "";
-        if (!route.matches("[0-9]{1,6}") || plate.isEmpty()) return;
+        String token;
+        try {
+            token = auth.accessToken();
+        } catch (IOException expired) {
+            return;
+        }
 
+        int code = post(fix, token);
+        if (code == 401) {
+            // El token pudo revocarse antes de vencer: se renueva una vez.
+            try {
+                post(fix, auth.refresh());
+            } catch (IOException expired) {
+                // Sin sesión válida no hay nada que enviar; el conductor debe entrar.
+            }
+        }
+    }
+
+    private int post(Location fix, String token) {
         HttpsURLConnection connection = null;
         try {
             byte[] body = new JSONObject()
-                    .put("ruta", route)
-                    .put("placa_o_nombre", plate)
                     .put("lat", fix.getLatitude())
                     .put("lng", fix.getLongitude())
                     .toString().getBytes(StandardCharsets.UTF_8);
@@ -117,14 +126,16 @@ public final class TrackingService extends Service implements LocationListener {
             connection.setInstanceFollowRedirects(false);
             connection.setRequestMethod("POST");
             connection.setRequestProperty("Content-Type", "application/json");
+            connection.setRequestProperty("Authorization", "Bearer " + token);
             connection.setFixedLengthStreamingMode(body.length);
             connection.setDoOutput(true);
             try (OutputStream output = connection.getOutputStream()) {
                 output.write(body);
             }
-            connection.getResponseCode();
+            return connection.getResponseCode();
         } catch (IOException | JSONException unavailable) {
             // La siguiente ejecución toma la última lectura disponible.
+            return -1;
         } finally {
             if (connection != null) connection.disconnect();
         }

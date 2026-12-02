@@ -1,18 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Tacna Móvil Rastreo</string>
-    <string name="ruta">Ruta</string>
-    <string name="placa_o_nombre">Placa o Nombre</string>
+
+    <string name="cuenta">Cuenta del conductor</string>
+    <string name="correo">Correo</string>
+    <string name="contrasena">Contraseña</string>
+    <string name="entrar">Entrar</string>
+    <string name="salir">Salir</string>
+    <string name="conectando">Conectando…</string>
+    <string name="sesion_activa">Sesión iniciada</string>
+    <string name="sin_sesion">Sin sesión. Entra con tu cuenta de conductor.</string>
+    <string name="inicia_sesion">Inicia sesión como conductor para empezar.</string>
+    <string name="credenciales_invalidas">Ingresa un correo válido y tu contraseña.</string>
+
     <string name="preparar">Preparar ubicación</string>
     <string name="habilitar">Activa la ubicación del dispositivo para continuar.</string>
-    <string name="ajustes">Abrir ajustes</string>
     <string name="permiso">Permite el acceso a la ubicación precisa para continuar.</string>
-    <string name="listo">Completa la ruta y la placa o nombre para iniciar el envío.</string>
+    <string name="listo">Todo listo. Pulsa Iniciar envío para transmitir tu posición.</string>
     <string name="iniciar">Iniciar envío</string>
-    <string name="guardar">Guardar datos</string>
-    <string name="guardado">Datos guardados.</string>
     <string name="detener">Detener envío</string>
     <string name="transmitiendo">Envío de ubicación activo</string>
-    <string name="ruta_invalida">La ruta debe tener entre uno y seis dígitos.</string>
-    <string name="placa_invalida">Ingresa una placa o nombre de hasta 64 caracteres.</string>
 </resources>

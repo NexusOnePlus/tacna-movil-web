@@ -24,6 +24,7 @@ public final class MainActivity extends Activity {
     private static final int LOCATION_PERMISSION = 1;
     private static final int LOCATION_SETTINGS = 2;
     private static final int NOTIFICATION_PERMISSION = 3;
+    private static final int SIMULATION_LOCATION_PERMISSION = 4;
 
     private TextView status;
     private TextView authStatus;
@@ -35,6 +36,7 @@ public final class MainActivity extends Activity {
     private EditText emailField;
     private EditText passwordField;
     private boolean autoStart;
+    private LocationSimulation simulation;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -97,6 +99,10 @@ public final class MainActivity extends Activity {
         layout.addView(status);
         layout.addView(setup);
 
+        simulation = new LocationSimulation(this,
+                () -> requestPreciseLocation(SIMULATION_LOCATION_PERMISSION));
+        layout.addView(simulation);
+
         ScrollView scroll = new ScrollView(this);
         scroll.setFitsSystemWindows(true);
         scroll.addView(layout);
@@ -106,7 +112,12 @@ public final class MainActivity extends Activity {
         autoStart = savedInstanceState == null || savedInstanceState.getBoolean("autoStart");
         updateAuthStatus();
         if (savedInstanceState == null && !TrackingService.active) {
-            prepareLocation();
+            if (auth.hasSession()) {
+                prepareLocation();
+            } else if (!hasPreciseLocation()
+                    && !getPreferences(MODE_PRIVATE).getBoolean("location_requested", false)) {
+                requestPreciseLocation(SIMULATION_LOCATION_PERMISSION);
+            }
         }
     }
 
@@ -179,17 +190,22 @@ public final class MainActivity extends Activity {
             return;
         }
 
+        requestPreciseLocation(LOCATION_PERMISSION);
+    }
+
+    private void requestPreciseLocation(int requestCode) {
         if (shouldShowRequestPermissionRationale(Manifest.permission.ACCESS_FINE_LOCATION)
                 || !getPreferences(MODE_PRIVATE).getBoolean("location_requested", false)) {
             getPreferences(MODE_PRIVATE).edit().putBoolean("location_requested", true).apply();
             requestPermissions(new String[]{
                     Manifest.permission.ACCESS_FINE_LOCATION,
                     Manifest.permission.ACCESS_COARSE_LOCATION
-            }, LOCATION_PERMISSION);
+            }, requestCode);
         } else {
             Intent settings = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
                     android.net.Uri.fromParts("package", getPackageName(), null));
-            startActivityForResult(settings, LOCATION_SETTINGS);
+            startActivityForResult(settings,
+                    requestCode == LOCATION_PERMISSION ? LOCATION_SETTINGS : requestCode);
         }
     }
 
@@ -247,6 +263,13 @@ public final class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         updateStatus();
+        simulation.observe();
+    }
+
+    @Override
+    protected void onStop() {
+        simulation.stopObserving();
+        super.onStop();
     }
 
     @Override
@@ -258,6 +281,9 @@ public final class MainActivity extends Activity {
     @Override
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] results) {
         super.onRequestPermissionsResult(requestCode, permissions, results);
+        if (requestCode == LOCATION_PERMISSION || requestCode == SIMULATION_LOCATION_PERMISSION) {
+            simulation.observe();
+        }
         if (requestCode == LOCATION_PERMISSION) {
             if (hasPreciseLocation()) {
                 prepareLocation();

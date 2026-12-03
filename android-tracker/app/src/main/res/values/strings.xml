@@ -20,4 +20,19 @@
     <string name="iniciar">Iniciar envío</string>
     <string name="detener">Detener envío</string>
     <string name="transmitiendo">Envío de ubicación activo</string>
+
+    <string name="gps_simulado">Ubicación simulada</string>
+    <string name="gps_latitud">Latitud\n%1$s</string>
+    <string name="gps_longitud">Longitud\n%1$s</string>
+    <string name="gps_norte">Norte</string>
+    <string name="gps_este">Este</string>
+    <string name="gps_sur">Sur</string>
+    <string name="gps_oeste">Oeste</string>
+    <string name="gps_volver_real">Volver a la ubicación real</string>
+    <string name="gps_permiso">Pulsa una dirección para permitir el acceso a la ubicación precisa.</string>
+    <string name="gps_esperando">Esperando la ubicación del dispositivo…</string>
+    <string name="gps_real">Ubicación real. Pulsa una dirección para simular movimiento.</string>
+    <string name="gps_autorizar">Selecciona Tacna Móvil Rastreo como aplicación de ubicación simulada en Opciones de desarrollador.</string>
+    <string name="gps_movimiento">Velocidad simulada: 20 m/s. Pulsa la misma dirección para pausar.</string>
+    <string name="gps_pausado">Simulación en pausa. Pulsa una dirección para moverte.</string>
 </resources>

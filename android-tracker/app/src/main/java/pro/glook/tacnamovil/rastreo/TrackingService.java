@@ -53,15 +53,8 @@ public final class TrackingService extends Service implements LocationListener {
         startForeground(1, createNotification());
         auth = new SupabaseAuth(getSharedPreferences("auth", MODE_PRIVATE));
         locationManager = getSystemService(LocationManager.class);
-        String provider = LocationManager.GPS_PROVIDER;
-        if (Build.VERSION.SDK_INT >= 31
-                && locationManager.isProviderEnabled(LocationManager.FUSED_PROVIDER)) {
-            provider = LocationManager.FUSED_PROVIDER;
-        } else if (!locationManager.isProviderEnabled(provider)) {
-            provider = LocationManager.NETWORK_PROVIDER;
-        }
         try {
-            locationManager.requestLocationUpdates(provider, 2_000, 0, this);
+            locationManager.requestLocationUpdates(locationProvider(locationManager), 2_000, 0, this);
         } catch (IllegalArgumentException | SecurityException unavailable) {
             stopSelf();
             return START_NOT_STICKY;
@@ -71,6 +64,14 @@ public final class TrackingService extends Service implements LocationListener {
         sender = Executors.newSingleThreadScheduledExecutor();
         sender.scheduleWithFixedDelay(this::sendLatest, 0, 5, TimeUnit.SECONDS);
         return START_NOT_STICKY;
+    }
+
+    static String locationProvider(LocationManager manager) {
+        if (Build.VERSION.SDK_INT >= 31 && manager.isProviderEnabled(LocationManager.FUSED_PROVIDER)) {
+            return LocationManager.FUSED_PROVIDER;
+        }
+        return manager.isProviderEnabled(LocationManager.GPS_PROVIDER)
+                ? LocationManager.GPS_PROVIDER : LocationManager.NETWORK_PROVIDER;
     }
 
     private Notification createNotification() {
@@ -96,10 +97,21 @@ public final class TrackingService extends Service implements LocationListener {
         latest = location;
     }
 
+    @Override
+    public void onProviderEnabled(String provider) {}
+
+    @Override
+    public void onProviderDisabled(String provider) {
+        latest = null;
+    }
+
+    @Override
+    public void onStatusChanged(String provider, int status, android.os.Bundle extras) {}
+
     private void sendLatest() {
         Location fix = latest;
         if (fix == null || SystemClock.elapsedRealtimeNanos() - fix.getElapsedRealtimeNanos()
-                > TimeUnit.SECONDS.toNanos(20)) return;
+                > TimeUnit.SECONDS.toNanos(20) || LocationSimulation.wasReset(fix)) return;
 
         String token;
         try {
@@ -135,6 +147,7 @@ public final class TrackingService extends Service implements LocationListener {
     }
 
     private int publish(LiveBus bus, Location fix, String token) {
+        if (LocationSimulation.wasReset(fix)) return -1;
         HttpsURLConnection connection = null;
         try {
             JSONObject message = new JSONObject()

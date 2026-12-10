@@ -1,6 +1,9 @@
 <script lang="ts">
 	import logoMark from '#lib/assets/brand/logo-icon-256.png';
 
+	const downloadUrl =
+		((import.meta.env.VITE_APP_DOWNLOAD_URL as string | undefined) ?? '').trim() || null;
+
 	const routes = [
 		{ code: 'A', name: 'Alto de la Alianza' },
 		{ code: 'B', name: 'Pocollay' },
@@ -370,31 +373,18 @@
 			<div class="download__grid">
 				<div class="download__copy">
 					<p class="kicker mono">Descargar</p>
-					<h2 id="descargar-h">La app sale primero en Android</h2>
+					<h2 id="descargar-h">La app para Android</h2>
 					<p class="sub">
-						Estamos probando la app con la flota de las cuatro rutas. Deja tu correo y te escribimos
-						el día que el APK esté publicado.
+						Descarga el APK, ábrelo en el teléfono y acepta la instalación desde el navegador. El
+						mapa se actualiza cada pocos segundos.
 					</p>
 				</div>
 
-				<form
-					class="form"
-					action="mailto:hola@tacnamovil.example"
-					method="post"
-					enctype="text/plain"
-				>
-					<label for="correo">Correo</label>
-					<input
-						id="correo"
-						name="correo"
-						type="email"
-						autocomplete="email"
-						placeholder="tu@correo.com"
-						required
-					/>
-					<button class="btn btn--primary" type="submit">Recibir el APK</button>
-					<p class="form__note">Un solo correo, el día que esté publicado.</p>
-				</form>
+				<div class="form">
+					<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- enlace externo al release -->
+					<a class="btn btn--primary" href={downloadUrl} rel="noopener">Descargar la APK</a>
+					<p class="form__note">Android 8 o superior · Última versión en GitHub Releases.</p>
+				</div>
 			</div>
 
 			<div class="foot">
@@ -1122,31 +1112,6 @@
 		display: grid;
 		gap: 10px;
 		padding-top: 6px;
-	}
-
-	.form label {
-		font-size: 13px;
-		font-weight: 600;
-	}
-
-	.form input {
-		height: 50px;
-		padding: 0 14px;
-		border: 1px solid var(--line);
-		border-radius: 10px;
-		background: var(--bg);
-		color: var(--ink);
-		font-family: inherit;
-		font-size: 16px;
-	}
-
-	.form input::placeholder {
-		color: var(--muted);
-	}
-
-	.form input:focus-visible {
-		outline: 2px solid var(--ink);
-		outline-offset: 2px;
 	}
 
 	.form .btn {

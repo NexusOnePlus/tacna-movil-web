@@ -2,7 +2,8 @@
 	import logoMark from '#lib/assets/brand/logo-icon-256.png';
 
 	const downloadUrl =
-		((import.meta.env.VITE_APP_DOWNLOAD_URL as string | undefined) ?? '').trim() || null;
+		((import.meta.env.VITE_APP_DOWNLOAD_URL as string | undefined) ?? '').trim() ||
+		'https://github.com/NexusOnePlus/tacna-movil/releases/latest/download/tacna-movil.apk';
 
 	const routes = [
 		{ code: 'A', name: 'Alto de la Alianza' },
